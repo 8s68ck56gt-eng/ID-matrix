@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>군용기 통합 식별 트리 — CN / RU / KP</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0c0f;--panel:#0f1318;--panel2:#12171e;--border:#1e2530;
+  --red:#e63946;--gold:#f4a261;--blue:#4895ef;--green:#52b788;
+  --purple:#9d4edd;--teal:#2ec4b6;--orange:#fb8500;
+  --text:#c8d0dc;--dim:#4a5570;--bright:#e8edf5;
+  --grid:rgba(30,37,48,0.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:28px 16px 80px}
+header{text-align:center;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.h-sub{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:4px;color:var(--red);margin-bottom:8px}
+header h1{font-size:22px;font-weight:700;color:var(--bright);margin-bottom:4px}
+header p{font-size:11px;color:var(--dim);font-family:'Share Tech Mono',monospace}
+
+/* country tabs */
+.ctabs{display:flex;gap:0;margin-bottom:0;border-bottom:1px solid var(--border)}
+.ctab{padding:10px 24px;cursor:pointer;font-size:13px;font-weight:600;
+  color:var(--dim);transition:all .2s;font-family:'Share Tech Mono',monospace;
+  border-bottom:2px solid transparent;margin-bottom:-1px}
+.ctab:hover{color:var(--text)}
+.ctab.on{color:var(--bright);border-bottom-color:var(--ctab-color)}
+.ctab[data-c="cn"].on{--ctab-color:var(--red);color:var(--red)}
+.ctab[data-c="ru"].on{--ctab-color:var(--blue);color:var(--blue)}
+.ctab[data-c="kp"].on{--ctab-color:var(--orange);color:var(--orange)}
+
+/* category tabs */
+.stabs{display:flex;gap:6px;margin:16px 0;flex-wrap:wrap}
+.stab{padding:6px 14px;border-radius:3px;border:1px solid var(--border);background:var(--panel);
+  cursor:pointer;font-size:11px;font-weight:500;color:var(--dim);transition:all .2s;
+  font-family:'Share Tech Mono',monospace}
+.stab:hover{color:var(--text);border-color:var(--dim)}
+.stab.on{color:var(--bright);background:rgba(255,255,255,.04);border-color:var(--stab-color)}
+
+.cpanel{display:none}.cpanel.on{display:block}
+.spanel{display:none}.spanel.on{display:block}
+
+.note{font-size:11px;color:var(--dim);font-family:'Share Tech Mono',monospace;
+  padding:8px 12px;border:1px dashed var(--border);border-radius:3px;margin-bottom:16px;line-height:1.7}
+.note b{color:var(--teal)}
+.slabel{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--dim);
+  text-transform:uppercase;margin:18px 0 8px;padding-left:8px;border-left:2px solid var(--border)}
+.qn{background:var(--panel);border:1px solid var(--border);border-radius:4px;margin-bottom:10px;overflow:visible}
+.qn.d0{border-left:3px solid var(--red)}
+.qn.d1{border-left:3px solid var(--blue);margin-left:20px}
+.qn.d2{border-left:3px solid var(--green);margin-left:40px}
+.qn.d3{border-left:3px solid var(--gold);margin-left:60px}
+.qn.d4{border-left:3px solid var(--purple);margin-left:80px}
+/* russia */
+.ru-tree .qn.d0{border-left-color:var(--blue)}
+.ru-tree .qn.d1{border-left-color:var(--red)}
+/* kp */
+.kp-tree .qn.d0{border-left-color:var(--orange)}
+.kp-tree .qn.d1{border-left-color:var(--gold)}
+
+.qh{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;
+  transition:background .15s;user-select:none}
+.qh:hover{background:rgba(255,255,255,.03)}
+.qnum{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);min-width:32px}
+.qtxt{font-size:13px;color:var(--bright);flex:1;font-weight:500}
+.qarr{font-size:10px;color:var(--dim);transition:transform .2s;flex-shrink:0}
+.qarr.open{transform:rotate(90deg)}
+.qb{display:none;padding:4px 14px 12px}
+.qb.open{display:block}
+.choices{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+.ch{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;
+  background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:3px;
+  cursor:pointer;transition:all .15s}
+.ch:hover{background:rgba(255,255,255,.05)}
+.chk{font-family:'Share Tech Mono',monospace;font-size:11px;min-width:18px;
+  border-radius:2px;padding:1px 4px;text-align:center;flex-shrink:0;margin-top:1px}
+.chl{font-size:13px;color:var(--text);flex:1}
+.chh{font-size:10px;color:var(--dim);margin-top:2px;font-family:'Share Tech Mono',monospace}
+.rc{background:var(--panel2);border:1px solid var(--border);border-radius:4px;
+  padding:13px 15px;margin-top:6px;display:flex;flex-direction:column;gap:5px}
+.rc-id{font-family:'Share Tech Mono',monospace;font-size:17px;font-weight:700}
+.rc-name{font-size:11px;color:var(--dim)}
+.rc-nato{font-family:'Share Tech Mono',monospace;font-size:11px;padding:2px 0;margin-top:1px}
+.rc-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.tag{font-family:'Share Tech Mono',monospace;font-size:10px;padding:2px 7px;
+  border-radius:2px;border:1px solid var(--border);color:var(--dim)}
+.rc-desc{font-size:12px;color:var(--text);line-height:1.75;margin-top:2px;
+  border-top:1px solid var(--border);padding-top:7px}
+.cb{display:inline-block;font-family:'Share Tech Mono',monospace;font-size:9px;
+  padding:1px 6px;border-radius:2px;margin-left:5px;vertical-align:middle}
+.cn{background:rgba(230,57,70,.12);color:var(--red);border:1px solid rgba(230,57,70,.25)}
+.ru{background:rgba(72,149,239,.12);color:var(--blue);border:1px solid rgba(72,149,239,.25)}
+.kp{background:rgba(244,162,97,.12);color:var(--orange);border:1px solid rgba(244,162,97,.25)}
+.cgrid{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.cgrid .rc{min-width:200px;flex:1}
+.warn{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--gold);
+  background:rgba(244,162,97,.08);border:1px solid rgba(244,162,97,.2);
+  border-radius:3px;padding:5px 10px;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="h-sub">AIRCRAFT IDENTIFICATION TREE · 군용기 통합 식별</div>
+  <h1>중국 · 러시아 · 북한 군용기 식별 트리</h1>
+  <p>형태 특징 → 엔진 → 꼬리 → 날개 → NATO 코드네임 순으로 탐색</p>
+</header>
+
+<!-- 국가 탭 -->
+<div class="ctabs">
+  <div class="ctab on" data-c="cn" onclick="cswitch('cn')">🇨🇳 중국 CN</div>
+  <div class="ctab" data-c="ru" onclick="cswitch('ru')">🇷🇺 러시아 RU</div>
+  <div class="ctab" data-c="kp" onclick="cswitch('kp')">🇰🇵 북한 KP</div>
+</div>
+
+<!-- ██████████████████ 중국 ██████████████████ -->
+<div class="cpanel on" id="c-cn">
+  <div class="stabs">
+    <div class="stab on" data-s="cn-fighter" onclick="sswitch('cn','fighter')" style="--stab-color:var(--red)">✈ 전투기</div>
+    <div class="stab" data-s="cn-transport" onclick="sswitch('cn','transport')" style="--stab-color:var(--blue)">⬡ 기동·ISR</div>
+    <div class="stab" data-s="cn-bomber" onclick="sswitch('cn','bomber')" style="--stab-color:var(--gold)">◈ 폭격기</div>
+    <div class="stab" data-s="cn-uav" onclick="sswitch('cn','uav')" style="--stab-color:var(--green)">◉ 무인기</div>
+  </div>
+
+  <!-- CN 전투기 -->
+  <div class="spanel on" id="s-cn-fighter">
+  <div class="note"><b>중국 전투기 식별 순서:</b> ① 엔진 수 ② 수직미익 수 ③ 카나드 유무 ④ 스텔스 여부</div>
+  <div class="slabel">단발 그룹 — J-10 계열만 해당</div>
+  <div class="qn d0" id="cn-q-s">
+    <div class="qh"><span class="qnum">Q1-A</span><span class="qtxt">단발 — 엔진 노즐 1개</span><span class="qarr">▶</span></div>
+    <div class="qb">
+      <div class="note">중국 단발 전투기 = <b>J-10 계열</b> (나머지 모두 쌍발)</div>
+      <div class="choices">
+        <div class="ch" onclick="show('cn-rc-j10a')" style="border-color:var(--dim)">
+          <span class="chk" style="color:var(--blue);border-color:var(--blue)">A</span>
+          <div><div class="chl">기수 아래 측면 반원형 흡입구 + 경계층 분리판</div>
+          <div class="chh">J-10A — 구형 방식, 범프 없음</div></div>
+        </div>
+      </div>
+      <div class="rc" id="cn-rc-j10a" style="display:none">
+        <div class="rc-id" style="color:var(--blue)">J-10A <span class="cb cn">CN</span></div>
+        <div class="rc-name">殲-10A · Vigorous Dragon 초기형</div>
+        <div class="rc-nato" style="color:var(--teal)">NATO : 비공식 <b>"Firebird"</b> (중국기 — 공식 NATO명 없음)</div>
+        <div class="rc-tags"><span class="tag">단발</span><span class="tag">단수직미익</span><span class="tag">델타+카나드</span><span class="tag">측면흡입구</span><span class="tag">PESA</span></div>
+        <div class="rc-desc">이스라엘 Lavi 기술 영향설. AL-31FN 단발. 현재 B/C형으로 교체 중.</div>
+      </div>
+      <div class="choices" style="margin-top:8px">
+        <div class="ch" onclick="show('cn-rc-j10bc')" style="border-color:var(--dim)">
+          <span class="chk" style="color:var(--red);border-color:var(--red)">B</span>
+          <div><div class="chl">기수 아래 DSI 범프 흡입구 (볼록한 혹, 경계층판 없음)</div>
+          <div class="chh">J-10B/C — 현대화형</div></div>
+        </div>
+      </div>
+      <div class="rc" id="cn-rc-j10bc" style="display:none">
+        <div class="rc-id" style="color:var(--red)">J-10B / J-10C <span class="cb cn">CN</span></div>
+        <div class="rc-name">殲-10B/C · Vigorous Dragon 개량형</div>
+        <div class="rc-nato" style="color:var(--teal)">NATO : 비공식 <b>"Firebird"</b></div>
+        <div class="rc-tags"><span class="tag">단발</span><span class="tag">단수직미익</span><span class="tag">델타+카나드</span><span class="tag">DSI흡입구</span><span class="tag">AESA(C형)</span></div>
+        <div class="rc-desc">J-10C: AESA 레이더 + WS-10B 국산엔진. PLAAF 현역 주력.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slabel">쌍발 그룹</div>
+  <div class="qn d0" id="cn-q-t">
+    <div class="qh"><span class="qnum">Q1-B</span><span class="qtxt">쌍발 — 엔진 노즐 2개</span><span class="qarr">▶</span></div>
+    <div class="qb">
+      <div class="qn d1" id="cn-q-tvt">
+        <div class="qh"><span class="qnum">Q2</span><span class="qtxt">수직미익 몇 개?</span><span class="qarr">▶</span></div>
+        <div class="qb">
+          <div class="choices">
+            <div class="ch" onclick="show('cn-q-1vt')" style="border-color:var(--dim)">
+              <span class="chk" style="color:var(--gold);border-color:var(--gold)">A</span>
+              <div><div class="chl">수직미익 1개 — J-8 / JH-7 / JL-10</div></div>
+            </div>
+            <div class="ch" onclick="show('cn-q-2vt')" style="border-color:var(--dim)">
+              <span class="chk" style="color:var(--red);border-color:var(--red)">B</span>
+              <div><div class="chl">수직미익 2개 — Su-27 패밀리 + J-20 + J-35</div></div>
+            </div>
+          </div>
+
+          <!-- 단수직미익 -->
+          <div class="qn d2" id="cn-q-1vt" style="display:none">
+            <div class="qh"><span class="qnum">Q3</span><span class="qtxt">날개 형태?</span><span class="qarr">▶</span></div>
+            <div class="qb">
+              <div class="choices">
+                <div class="ch" onclick="show('cn-q-j8')" style="border-color:var(--dim)">
+                  <span class="chk" style="color:var(--gold);border-color:var(--gold)">A</span>
+                  <div><div class="chl">델타익 + 기수 측면 또는 정면 흡입구</div>
+                  <div class="chh">J-8 계열</div></div>
+                </div>
+                <div class="ch" onclick="show('cn-rc-jh7')" style="border-color:var(--dim)">
+                  <span class="chk" style="color:var(--orange);border-color:var(--orange)">B</span>
+                  <div><div class="chl">후퇴익 + 넓은 동체 + 전폭기 실루엣</div>
+                  <div class="chh">JH-7 — 기수 하방 사각흡입구 2개</div></div>
+                </div>
+                <div class="ch" onclick="show('cn-rc-jl10')" style="border-color:var(--dim)">
+                  <span class="chk" style="color:var(--green);border-color:var(--green)">C</span>
+                  <div><div class="chl">후퇴익 + 복좌 직렬 + 날렵한 훈련기 실루엣</div>
+                  <div class="chh">JL-10 — 측면 DSI 흡입구, 쌍발</div></div>
+                </div>
+              </div>
+              <div class="qn d3" id="cn-q-j8" style="display:none">
+                <div class="qh"><span class="qnum">Q4</span><span class="qtxt">흡입구 위치?</span><span class="qarr">▶</span></div>
+                <div class="qb">
+                  <div class="choices">
+                    <div class="ch" onclick="show('cn-rc-j8i')" style="border-color:var(--dim)">
+                      <span class="chk" style="color:var(--gold);border-color:var(--gold)">A</span>
+                      <div><div class="chl">기수 정면 원형 흡입구</div><div class="chh">J-8 초기형</div></div>
+                    </div>
+                  </div>
+                  <div class="rc" id="cn-rc-j8i" style="display:none">
+                    <div class="rc-id" style="color:var(--gold)">J-8 (초기형) <span class="cb cn">CN</span></div>
+                    <div class="rc-name">殲-8 · Finback-A</div>
+                    <div class="rc-nato" style="color:var(--teal)">NATO : <b>Finback-A</b></div>
+                    <div class="rc-tags"><span class="tag">쌍발</span><span class="tag">단수직미익</span><span class="tag">델타익</span><span class="tag">기수 원형흡입구</span></div>
+                    <div class="rc-desc">MiG-21 대형 쌍발화. 기수 원형 흡입구 → 레이더 공간 없음. 거의 퇴역.</div>
+                  </div>
+                  <div class="choices" style="margin-top:8px">
+                    <div class="ch" onclick="show('cn-rc-j8ii')" style="border-color:var(--dim)">
+                      <span class="chk" style="color:var(--orange);border-color:var(--orange)">B</span>
+                      <div><div class="chl">기수 레이더 돔 + 양측 사각 흡입구</div><div class="chh">J-8II 이후</div></div>
+                    </div>
+                  </div>
+                  <div class="rc" id="cn-rc-j8ii" style="display:none">
+                    <div class="rc-id" style="color:var(--orange)">J-8II / J-8F <span class="cb cn">CN</span></div>
+                    <div class="rc-name">殲-8II · Finback-B</div>
+                    <div class="rc-nato" style="color:var(--teal)">NATO : <b>Finback-B</b></div>
+                    <div class="rc-tags"><span class="tag">쌍발</span><span class="tag">단수직미익</span><span class="tag">기수측면 흡입구</span><span class="tag">레이더 탑재</span></div>
+                    <div class="rc-desc">기수 레이더 탑재 + 흡입구 양측면 이동. Peace Pearl 프로그램(미 레이더) 1989년 중단.</div>
+                  </div>
+                </div>
+              </div>
+              <div class="rc" id="cn-rc-jh7" style="display:none">
+                <div class="rc-id" style="color:var(--orange)">JH-7 / JH-7A <span class="cb cn">CN</span></div>
+                <div class="rc-name">殲轟-7 · Flounder</div>
+                <div class="rc-nato" style="color:var(--teal)">NATO : <b>Flounder</b></div>
+                <div class="rc-tags"><span class="tag">쌍발</span><span class="tag">단수직미익</span><span class="tag">후퇴익</span><span class="tag">복좌</span><span class="tag">전폭기</span><span class="tag">WS-9(Spey역설계)</span></div>
+                <div class="rc-desc">중국 최초 독자 전폭기. 기수 하방 2개 사각 흡입구가 특징. 해군항공대 주력.</div>
+              </div>
+              <div class="rc" id="cn-rc-jl10" style="display:none">
+                <div class="rc-id" style="color:var(--green)">JL-10 / L-15 <span class="cb cn">CN</span></div>
+                <div class="rc-name">殲敎-10 · Falcon 고등훈련기</div>
+                <div class="rc-nato" style="color:var(--teal)">NATO : 공식명 없음 (수출명 <b>L-15 Falcon</b>)</div>
+                <div class="rc-tags"><span class="tag">쌍발</span><span class="tag">단수직미익</span><span class="tag">후퇴익</span><span class="tag">복좌 직렬</span><span class="tag">DSI흡입구</span><span class="tag">초음속</span></div>
+                <div class="rc-desc">쌍발 RD-33/AI-222 계열. 초음속 가능. 에티오피아·잠비아 수출.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 쌍수직미익 -->
+          <div class="qn d2" id="cn-q-2vt" style="display:none">
+            <div class="qh"><span class="qnum">Q3</span><span class="qtxt">스텔스 형상?</span><span class="qarr">▶</span></div>
+            <div class="qb">
+              <div class="choices">
+                <div class="ch" onclick="show('cn-q-stealth')" style="border-color:var(--dim)">
+                  <span class="chk" style="color:var(--purple);border-color:var(--purple)">A</span>
+                  <div><div class="chl">스텔스 (날카로운 엣지, 내부 무장창, 평활한 표면)</div>
+                  <div class="chh">J-20 / J-35</div></div>
+                </div>
+                <div class="ch" onclick="show('cn-q-flanker')" style="border-color:var(--dim)">
+                  <span class="chk" style="color:var(--red);border-color:var(--red)">B</span>
+                  <div><div class="chl">일반 형상 (외부 무장, 비스텔스)</div>
+                  <div class="chh">J-11 / J-15 / J-16</div></div>
+                </div>
+              </div>
+
+              <div class="qn d3" id="cn-q-stealth" style="display:none">
+                <div class="qh"><span class="qnum">Q4</span><span class="qtxt">수직미익 기울기?</span><span class="qarr">▶</span></div>
+                <div class="qb">
+                  <div class="choices">
+                    <div class="ch" onclick="show('cn-rc-j20')" style="border-color:var(--dim)">
+                      <span class="chk" style="color:var(--purple);border-color:var(--purple)">A</span>
+                      <div><div class="chl">수직미익 외반 + 카나드 있음 + 대형</div></div>
+                    </div>
+                  </div>
+                  <div class="rc" id="cn-rc-j20" style="display:none">
+                    <div class="rc-id" style="color:var(--purple)">J-20 <span class="cb cn">CN</span></div>
+                    <div class="rc-name">殲-20 · Mighty Dragon</div>
+                    <div class="rc-nato" style="color:var(--teal)">NATO : <b>Fagin</b> (2021년 지정)</div>
+                    <div class="rc-tags"><span class="tag">쌍발</span><span class="tag">쌍수직미익 외반</span><span class="tag">카나드</span><span class="tag">스텔스</span><span class="tag">5세대</span></div>
+                    <div class="rc-desc">중국 최초 5세대. 델타-카나드 + 외반 쌍수직미익. 측면 내부창(PL-10) + 주 내부창(PL-15). 2017년 실전배치.</div>
+                  </div>
+                  <div class="choices" style="margin-top:8px">
+                    <div class="ch" onclick="show('cn-rc-j35')" style="border-color:var(--dim)">
+                      <span class="chk" style="color:var(--blue);border-color:var(--blue)">B</span>
+                      <div><div class="chl">수직미익 내반 + 카나드 없음 + 중형 + DSI흡입구</div></div>
+                    </div>
+                  </div>
+                  <div class="rc" id="cn-rc-j35" style="display:none">
+                    <div class="rc-id" style="color:var(--blue)">J-35 (구 J-31) <span class="cb cn">CN</span></div>
+                    <div class="rc-name">殲-35 · Gyrfalcon</div>
+                    <div class="rc-nato" style="color:var(--teal)">NATO : 공식 미지정 (비공식 <b>"Falcon"</b>)</div>
+                    <div class="rc-tags"><span class="tag">쌍발</span><span class="tag">쌍수직미익 내반</span><span class="tag">스텔스</span><span class="tag">함재기</span><span class="tag">5세대</span></div>
+                    <div class="rc-desc">F-35C 포지션. 003형 항모(CATOBAR) 탑재. 날개 끝 폴딩.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="qn d3" id="cn-q-flanker" style="display:none">
+                <div class="qh"><span class="qnum">Q4</span><span class="qtxt">카나드 있음?</span><span class="qarr">▶</span></div>
+                <div class="qb">
+                  <div class="note"><b>카나드</b> = 기수 뒤, 주익 앞 소형 삼각형 보조날개. Su-27/J-11에는 없음.</div>
+                  <div class="choices">
+                    <div class="ch" onclick="show('cn-q-nocanard')" style="border-color:var(--dim)">
+                      <span class="chk" style="color:var(--blue);border-color:var(--blue)">A</span>
+                      <div><div class="chl">카나드 없음 → J-11A / J-11B / J-11BS</div></div>
+                    </div>
+                    <div class="ch" onclick="show('cn-q-canard')" style="border-color:var(--dim)">
+                      <span class="chk" style="color:var(--red);border-color:var(--red)">B</span>
+                      <div><div class="chl">카나드 있음 → J-15 계열 / J-16 계열</div></div>
+                    </div>
+                  </div>
+
+                  <!-- J-11 세분화 -->
+                  <div class="qn d4" id="cn-q-nocanard" style="display:none">
+                    <div class="qh"><span class="qnum">Q5</span><span class="qtxt">단좌 vs 복좌?</span><span class="qarr">▶</span></div>
+                    <div class="qb">
+                      <div class="choices">
+                        <div class="ch" onclick="show('cn-q-j11single')" style="border-color:var(--dim)">
+                          <span class="chk" style="color:var(--blue);border-color:var(--blue)">A</span>
+                          <div><div class="chl">단좌 → J-11A vs J-11B (엔진노즐·피토튜브로 구분)</div></div>
+                        </div>
+                      </div>
+                      <div class="qn d4" id="cn-q-j11single" style="display:none">
+                        <div class="qh"><span class="qnum">Q6</span><span class="qtxt">엔진 노즐 + 기수 피토튜브?</span><span class="qarr">▶</span></div>
+                        <div class="qb">
+                          <div class="cgrid">
+                            <div class="rc">
+                              <div class="rc-id" style="color:var(--blue)">J-11A <span class="cb cn">CN</span></div>
+                              <div class="rc-name">殲-11A · Flanker-B (면허)</div>
+                              <div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-B</b></div>
+                              <div class="rc-tags"><span class="tag">AL-31F 노즐(꽃잎형)</span><span class="tag">피토튜브 없거나 짧음</span><span class="tag">N001 러시아레이더</span></div>
+                              <div class="rc-desc">Su-27SK 면허. AL-31F 노즐 냉각 돌기 선명.</div>
+                            </div>
+                            <div class="rc">
+                              <div class="rc-id" style="color:var(--teal)">J-11B <span class="cb cn">CN</span></div>
+                              <div class="rc-name">殲-11B · Flanker-B (역설계)</div>
+                              <div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-B</b></div>
+                              <div class="rc-tags"><span class="tag">WS-10A 노즐(패턴 다름)</span><span class="tag">기수 상단 피토튜브</span><span class="tag">IRST 볼 위치 전방이동</span></div>
+                              <div class="rc-desc">① 기수 상단 피토튜브 돌출<br>② WS-10A 노즐: AL-31F 대비 냉각 돌기 패턴 다름<br>③ IRST 볼 위치 미세 전방이동</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="choices" style="margin-top:8px">
+                        <div class="ch" onclick="show('cn-rc-j11bs')" style="border-color:var(--dim)">
+                          <span class="chk" style="color:var(--green);border-color:var(--green)">B</span>
+                          <div><div class="chl">복좌 직렬 — 앞뒤로 긴 캐노피 버블</div></div>
+                        </div>
+                      </div>
+                      <div class="rc" id="cn-rc-j11bs" style="display:none">
+                        <div class="rc-id" style="color:var(--green)">J-11BS <span class="cb cn">CN</span></div>
+                        <div class="rc-name">殲-11BS · Flanker-C (복좌)</div>
+                        <div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-C</b></div>
+                        <div class="rc-tags"><span class="tag">카나드없음</span><span class="tag">복좌 직렬</span><span class="tag">WS-10</span></div>
+                        <div class="rc-desc">전투능력 유지 + 훈련 겸용.</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- J-15/J-16 세분화 -->
+                  <div class="qn d4" id="cn-q-canard" style="display:none">
+                    <div class="qh"><span class="qnum">Q5</span><span class="qtxt">날개 끝 폴딩 여부?</span><span class="qarr">▶</span></div>
+                    <div class="qb">
+                      <div class="choices">
+                        <div class="ch" onclick="show('cn-q-j15sub')" style="border-color:var(--dim)">
+                          <span class="chk" style="color:var(--red);border-color:var(--red)">A</span>
+                          <div><div class="chl">날개 끝 폴딩 힌지 있음 → J-15 계열 (함재기)</div></div>
+                        </div>
+                        <div class="ch" onclick="show('cn-q-j16sub')" style="border-color:var(--dim)">
+                          <span class="chk" style="color:var(--gold);border-color:var(--gold)">B</span>
+                          <div><div class="chl">날개 끝 폴딩 없음 → J-16 계열 (지상기지)</div></div>
+                        </div>
+                      </div>
+
+                      <div class="qn d4" id="cn-q-j15sub" style="display:none">
+                        <div class="qh"><span class="qnum">Q6</span><span class="qtxt">전방 착륙장치 런치바 + 복좌 여부?</span><span class="qarr">▶</span></div>
+                        <div class="qb">
+                          <div class="cgrid">
+                            <div class="rc">
+                              <div class="rc-id" style="color:var(--red)">J-15 / J-15B <span class="cb cn">CN</span></div>
+                              <div class="rc-name">殲-15 · Flanker-X2 (스키점프)</div>
+                              <div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-X2</b></div>
+                              <div class="rc-tags"><span class="tag">단좌</span><span class="tag">런치바 없음</span><span class="tag">착함갈고리</span><span class="tag">001/001A 항모</span></div>
+                              <div class="rc-desc">B형: AESA + 전자식 비행제어. 기수 상단 긴 피토튜브.</div>
+                            </div>
+                            <div class="rc">
+                              <div class="rc-id" style="color:var(--orange)">J-15T <span class="cb cn">CN</span></div>
+                              <div class="rc-name">殲-15T · Flanker-X2 (CATOBAR)</div>
+                              <div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-X2</b></div>
+                              <div class="rc-tags"><span class="tag">단좌</span><span class="tag">전방 착륙장치 런치바</span><span class="tag">착함갈고리</span><span class="tag">003항모</span></div>
+                              <div class="rc-desc">핵심: 전방 착륙장치 하단 런치바(캐터펄트 결합 막대) 돌출.</div>
+                            </div>
+                            <div class="rc">
+                              <div class="rc-id" style="color:var(--purple)">J-15D <span class="cb cn">CN</span></div>
+                              <div class="rc-name">殲-15D · 전자전 함재기</div>
+                              <div class="rc-nato" style="color:var(--teal)">NATO : 공식명 없음</div>
+                              <div class="rc-tags"><span class="tag">복좌</span><span class="tag">날개끝 대형 EW포드</span><span class="tag">함재 EA-18G 포지션</span></div>
+                              <div class="rc-desc">날개 끝 대형 전자전 포드 = 즉각 식별.</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="qn d4" id="cn-q-j16sub" style="display:none">
+                        <div class="qh"><span class="qnum">Q6</span><span class="qtxt">날개 끝 장비?</span><span class="qarr">▶</span></div>
+                        <div class="qb">
+                          <div class="cgrid">
+                            <div class="rc">
+                              <div class="rc-id" style="color:var(--gold)">J-16 <span class="cb cn">CN</span></div>
+                              <div class="rc-name">殲-16 · Flanker-J</div>
+                              <div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-J</b> (비공식)</div>
+                              <div class="rc-tags"><span class="tag">복좌 직렬</span><span class="tag">날개끝 미사일레일/소형포드</span><span class="tag">AESA</span><span class="tag">12 하드포인트</span></div>
+                              <div class="rc-desc">카나드+복좌+폴딩없음. 기수 피토튜브 있음.</div>
+                            </div>
+                            <div class="rc">
+                              <div class="rc-id" style="color:var(--purple)">J-16D <span class="cb cn">CN</span></div>
+                              <div class="rc-name">殲-16D · SEAD/전자전</div>
+                              <div class="rc-nato" style="color:var(--teal)">NATO : 공식명 없음</div>
+                              <div class="rc-tags"><span class="tag">복좌</span><span class="tag">날개끝 대형 원통형 EW포드</span><span class="tag">기수레이더 없거나 축소</span></div>
+                              <div class="rc-desc">날개 끝 대형 EW 포드(양쪽) + 기수 평탄 = 즉각 식별.</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div><!-- /cn fighter -->
+
+  <!-- CN 기동 요약 -->
+  <div class="spanel" id="s-cn-transport">
+  <div class="note"><b>기동·ISR 핵심 식별:</b> Y-8 (An-12 구형동체) vs Y-9 (신형, T자꼬리, 6엽프롭) → 레이돔·안테나로 파생형 구분</div>
+  <div class="slabel">Y-8 계열 (4발 터보프롭, An-12 기반)</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--blue)">Y-8 기본</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Cub</b></div><div class="rc-tags"><span class="tag">외부장비 최소</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--teal)">Y-8Q</div><div class="rc-name">해상초계</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">기수하단 MAD붐</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">Y-8G / Y-8DZ</div><div class="rc-name">전자전/ELINT</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">측면 다수 페어링</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--purple)">Y-8W = KJ-200</div><div class="rc-name">AEW&C</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">동체상단 일자형 레이돔</span></div></div>
+  </div>
+  <div class="slabel">Y-9 계열 (4발 터보프롭, 재설계)</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--blue)">Y-9 기본</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">C-130J급</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">Y-9G / Y-9DZ</div><div class="rc-name">전자전/ELINT</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">다수 안테나</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--green)">Y-9LG</div><div class="rc-name">지상감시 GMTI</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">하단 대형 레이더페어링</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--purple)">Y-9W = KJ-500</div><div class="rc-name">AEW&C</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">원형 로터돔</span></div><div class="rc-desc">Y-8W(일자형)와 구분: Y-9W는 원형.</div></div>
+  </div>
+  <div class="slabel">대형 AEW&C</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--red)">KJ-2000</div><div class="rc-name">IL-76 기반</div><div class="rc-nato" style="color:var(--teal)">NATO : 비공식 <b>Mainring</b></div><div class="rc-tags"><span class="tag">4발 제트</span><span class="tag">원형 레이돔</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--blue)">KJ-3000</div><div class="rc-name">Y-20 기반(개발중)</div><div class="rc-nato" style="color:var(--teal)">NATO : 미지정</div><div class="rc-tags"><span class="tag">4발 제트</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--teal)">KJ-600</div><div class="rc-name">함재 AEW</div><div class="rc-nato" style="color:var(--teal)">NATO : 미지정</div><div class="rc-tags"><span class="tag">쌍발 터보프롭</span><span class="tag">날개폴딩</span></div></div>
+  </div>
+  </div>
+
+  <!-- CN 폭격기 요약 -->
+  <div class="spanel" id="s-cn-bomber">
+  <div class="note"><b>H-6 단일 플랫폼</b> (Tu-16 역설계). 콕핏 형태 → 탑재물로 구분.</div>
+  <div class="slabel">구형 복수창문 콕핏</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">H-6D</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Badger-G Mod</b></div><div class="rc-tags"><span class="tag">대함미사일 ×2</span><span class="tag">PLAN</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">H-6G</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Badger-G</b></div><div class="rc-tags"><span class="tag">순항미사일 ×4</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">H-6U</div><div class="rc-name">급유기</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">동체하단 급유포드</span></div></div>
+  </div>
+  <div class="slabel">유리 콕핏 (현대화형)</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--red)">H-6K</div><div class="rc-name">전략순항미사일</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Badger-K</b> (비공식)</div><div class="rc-tags"><span class="tag">D-30엔진</span><span class="tag">CJ-10 ×6</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--blue)">H-6J</div><div class="rc-name">해상공격 최신</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Badger-J</b> (비공식)</div><div class="rc-tags"><span class="tag">YJ-12 ×6</span><span class="tag">PLAN</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--purple)">H-6N</div><div class="rc-name">극초음속/탄도</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Badger-N</b> (비공식)</div><div class="rc-tags"><span class="tag">동체하부 반매립마운트</span><span class="tag">급유프로브</span></div></div>
+  </div>
+  </div>
+
+  <!-- CN 무인기 요약 -->
+  <div class="spanel" id="s-cn-uav">
+  <div class="note"><b>날개형태:</b> 일반동체(BZK/WZ/GJ/CH) vs 비행익(GJ-11/CH-7/WZ-8). 일반동체는 엔진(제트 vs 프롭)으로 재분기.</div>
+  <div class="slabel">일반 동체 — 제트엔진</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--blue)">WZ-7</div><div class="rc-name">Soaring Dragon · HALE ISR</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">접합익(joined-wing)</span><span class="tag">18,000m+</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--red)">WZ-8</div><div class="rc-name">극초음속 정찰</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">로켓추진</span><span class="tag">H-6 공중발진</span><span class="tag">Mach 4+</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">BZK-005/007</div><div class="rc-name">HALE ISR</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">일반 후퇴익</span><span class="tag">위성링크</span></div></div>
+  </div>
+  <div class="slabel">일반 동체 — 프롭엔진 UCAV</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--green)">GJ-1 (Wing Loong I)</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">후방 푸셔 프롭</span><span class="tag">V자 꼬리</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--teal)">GJ-2 (Wing Loong II)</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">후방 푸셔 프롭</span><span class="tag">T자 꼬리</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--orange)">CH-4</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">기수 견인 프롭</span><span class="tag">T자 꼬리</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">CH-5</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">기수 견인 프롭</span><span class="tag">대형화</span></div></div>
+  </div>
+  <div class="slabel">비행익 (Flying Wing)</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--purple)">GJ-11 (利劍)</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음 (비공식 Sharp Sword)</div><div class="rc-tags"><span class="tag">비행익</span><span class="tag">내부무장창</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">CH-7</div><div class="rc-nato" style="color:var(--teal)">NATO : 없음</div><div class="rc-tags"><span class="tag">비행익</span><span class="tag">고속고고도</span></div></div>
+  </div>
+  </div>
+
+</div><!-- /c-cn -->
+
+<!-- ██████████████████ 러시아 ██████████████████ -->
+<div class="cpanel" id="c-ru">
+  <div class="stabs">
+    <div class="stab on" data-s="ru-fighter" onclick="sswitch('ru','fighter')" style="--stab-color:var(--blue)">✈ 전투기</div>
+    <div class="stab" data-s="ru-attack" onclick="sswitch('ru','attack')" style="--stab-color:var(--red)">◎ 공격·전폭기</div>
+    <div class="stab" data-s="ru-bomber" onclick="sswitch('ru','bomber')" style="--stab-color:var(--gold)">◈ 전략폭격기</div>
+  </div>
+
+  <div class="spanel on ru-tree" id="s-ru-fighter">
+  <div class="note"><b>러시아 전투기 식별:</b> 단발(MiG-21/23/Yak-130) vs 쌍발 → 수직미익 → MiG-29 vs Su-27 패밀리 vs Su-57</div>
+  <div class="slabel">단발</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--blue)">MiG-21</div><div class="rc-name">Fishbed</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Fishbed</b></div><div class="rc-tags"><span class="tag">단발</span><span class="tag">기수 원형흡입구</span><span class="tag">델타익</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">MiG-23</div><div class="rc-name">Flogger</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Flogger</b></div><div class="rc-tags"><span class="tag">단발</span><span class="tag">가변후퇴익</span><span class="tag">기수아래 사각흡입구</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--green)">Yak-130</div><div class="rc-name">Mitten</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Mitten</b></div><div class="rc-tags"><span class="tag">쌍발(소형)</span><span class="tag">측면흡입구</span><span class="tag">복좌 훈련기</span></div></div>
+  </div>
+  <div class="slabel">쌍발 — 단수직미익 (MiG-25 / MiG-31)</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--orange)">MiG-25P</div><div class="rc-name">Foxbat</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Foxbat</b></div><div class="rc-tags"><span class="tag">쌍발</span><span class="tag">단수직미익</span><span class="tag">기수측면 대형사각흡입구</span><span class="tag">단좌</span><span class="tag">Mach 3.2</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--purple)">MiG-31B/BM/K</div><div class="rc-name">Foxhound</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Foxhound</b></div><div class="rc-tags"><span class="tag">쌍발</span><span class="tag">단수직미익</span><span class="tag">복좌 직렬</span><span class="tag">Zaslon PESA</span></div><div class="rc-desc">세계 최초 위상배열 레이더. MiG-31K = Kinzhal 극초음속 미사일 탑재.</div></div>
+  </div>
+  <div class="slabel">쌍발 — 쌍수직미익 — MiG-29 계열 (중형, 루버 흡입구)</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--blue)">MiG-29A/S</div><div class="rc-name">Fulcrum-A</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Fulcrum-A</b></div><div class="rc-tags"><span class="tag">루버 흡입구</span><span class="tag">단좌</span></div><div class="rc-desc">지상 활주 시 루버로 흡입구 닫힘 = 즉각 식별.</div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--teal)">MiG-29UB</div><div class="rc-name">Fulcrum-B</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Fulcrum-B</b></div><div class="rc-tags"><span class="tag">복좌</span><span class="tag">레이더없음</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--green)">MiG-29K</div><div class="rc-name">Fulcrum-D · 함재</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Fulcrum-D</b></div><div class="rc-tags"><span class="tag">날개폴딩</span><span class="tag">루버없음</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--purple)">MiG-35</div><div class="rc-name">Fulcrum-F</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Fulcrum-F</b></div><div class="rc-tags"><span class="tag">AESA</span><span class="tag">소량양산</span></div></div>
+  </div>
+  <div class="slabel">쌍발 — 쌍수직미익 — Su-27 패밀리 (대형, LERX 두드러짐)</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--blue)">Su-27S/SK</div><div class="rc-name">Flanker-B</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-B</b></div><div class="rc-tags"><span class="tag">카나드없음</span><span class="tag">단좌</span><span class="tag">꼬리콘ECM</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--green)">Su-27UB</div><div class="rc-name">Flanker-C</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-C</b></div><div class="rc-tags"><span class="tag">카나드없음</span><span class="tag">복좌</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--teal)">Su-33</div><div class="rc-name">Flanker-D · 함재</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-D</b></div><div class="rc-tags"><span class="tag">카나드있음</span><span class="tag">날개폴딩</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">Su-30MKI</div><div class="rc-name">Flanker-H · 인도</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-H</b></div><div class="rc-tags"><span class="tag">카나드</span><span class="tag">복좌</span><span class="tag">3D TVC</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--red)">Su-30MKK</div><div class="rc-name">Flanker-G · 중국</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-G</b></div><div class="rc-tags"><span class="tag">카나드</span><span class="tag">복좌</span><span class="tag">TVC없음</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--orange)">Su-30SM</div><div class="rc-name">Flanker-H Mod · 러시아</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-H</b></div><div class="rc-tags"><span class="tag">카나드</span><span class="tag">복좌</span><span class="tag">3D TVC</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--red)">Su-35S</div><div class="rc-name">Flanker-E · 4.5세대</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Flanker-E</b></div><div class="rc-tags"><span class="tag">카나드없음</span><span class="tag">단좌</span><span class="tag">3D TVC 원형분리노즐</span></div><div class="rc-desc">카나드 제거 + 3D TVC(원형분리형 노즐) = 즉각 식별.</div></div>
+  </div>
+  <div class="slabel">쌍발 — 쌍수직미익 내반 — 스텔스 Su-57</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--purple)">Su-57 (T-50)</div><div class="rc-name">Felon · 5세대</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Felon</b></div><div class="rc-tags"><span class="tag">수직미익 내반</span><span class="tag">LEVCON(가동스트레이크)</span><span class="tag">내부무장창</span><span class="tag">5세대</span></div><div class="rc-desc">LEVCON(앞전 가동 스트레이크) = Su-57만의 즉각 식별점.</div></div>
+  </div>
+  </div>
+
+  <div class="spanel" id="s-ru-attack">
+  <div class="cgrid" style="margin-top:8px">
+    <div class="rc" style="min-width:220px;flex:1"><div class="rc-id" style="color:var(--gold)">Su-24M</div><div class="rc-name">Fencer</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Fencer</b></div><div class="rc-tags"><span class="tag">쌍발</span><span class="tag">가변후퇴익</span><span class="tag">나란히 복좌</span><span class="tag">단수직미익</span></div><div class="rc-desc">F-111 유사 가변익 + 나란히(side-by-side) 복좌 = 즉각 식별.</div></div>
+    <div class="rc" style="min-width:220px;flex:1"><div class="rc-id" style="color:var(--red)">Su-25SM</div><div class="rc-name">Frogfoot</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Frogfoot</b></div><div class="rc-tags"><span class="tag">쌍발</span><span class="tag">직선익</span><span class="tag">동체측면 엔진나셀</span><span class="tag">단수직미익</span></div><div class="rc-desc">직선 날개 + 동체 옆 엔진 나셀 = 즉각 식별. 러시아판 A-10.</div></div>
+    <div class="rc" style="min-width:220px;flex:1"><div class="rc-id" style="color:var(--orange)">Su-34</div><div class="rc-name">Fullback</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Fullback</b></div><div class="rc-tags"><span class="tag">쌍발</span><span class="tag">쌍수직미익</span><span class="tag">납작한 기수(오리부리)</span><span class="tag">나란히 복좌</span></div><div class="rc-desc">Su-27 기체 + 납작·넓은 병렬 복좌 기수(오리 부리) = 핵심 식별점.</div></div>
+  </div>
+  </div>
+
+  <div class="spanel" id="s-ru-bomber">
+  <div class="cgrid" style="margin-top:8px">
+    <div class="rc" style="min-width:220px;flex:1"><div class="rc-id" style="color:var(--gold)">Tu-95MS</div><div class="rc-name">Bear-H</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Bear-H</b></div><div class="rc-tags"><span class="tag">4발 터보프롭</span><span class="tag">후퇴익</span><span class="tag">8엽 반전 프로펠러</span></div><div class="rc-desc">Kh-101 순항미사일 탑재. 우크라이나 타격 현재 진행형.</div></div>
+    <div class="rc" style="min-width:220px;flex:1"><div class="rc-id" style="color:var(--purple)">Tu-160M</div><div class="rc-name">Blackjack</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Blackjack</b></div><div class="rc-tags"><span class="tag">4발 터보팬</span><span class="tag">가변후퇴익</span><span class="tag">백색도장</span><span class="tag">세계최대전투기</span></div><div class="rc-desc">가변익 + 흰색 도장 = 즉각 식별. Mach 2.05. Kh-55/101 ×12.</div></div>
+    <div class="rc" style="min-width:220px;flex:1"><div class="rc-id" style="color:var(--red)">Tu-22M3</div><div class="rc-name">Backfire-C</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Backfire</b></div><div class="rc-tags"><span class="tag">쌍발 터보팬</span><span class="tag">가변후퇴익</span><span class="tag">중형</span></div><div class="rc-desc">중거리 전략폭격기. Tu-160보다 소형. Kh-22/32 대함미사일.</div></div>
+  </div>
+  </div>
+</div><!-- /c-ru -->
+
+<!-- ██████████████████ 북한 ██████████████████ -->
+<div class="cpanel" id="c-kp">
+  <div class="note"><b>북한 공군:</b> MiG-17(~150) · J-6(~100) · MiG-21/J-7(~150) · MiG-23(~30) · MiG-25(~30) · MiG-29(~35) · Su-25(~30). 대부분 1960~80년대 기체.</div>
+  <div class="slabel">단발 — 가장 많은 수</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">MiG-17F</div><div class="rc-name">Fresco</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Fresco</b></div><div class="rc-tags"><span class="tag">단발</span><span class="tag">후퇴익</span><span class="tag">기수 원형흡입구</span><span class="tag">~150기</span></div><div class="warn">⚠ 현대전 대응 불가</div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--orange)">MiG-21 / J-7</div><div class="rc-name">Fishbed</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Fishbed</b></div><div class="rc-tags"><span class="tag">단발</span><span class="tag">델타익</span><span class="tag">기수 원형흡입구</span><span class="tag">~150기</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--gold)">MiG-23ML</div><div class="rc-name">Flogger-G</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Flogger-G</b></div><div class="rc-tags"><span class="tag">단발</span><span class="tag">가변후퇴익</span><span class="tag">~30기</span></div><div class="warn">⚠ 정비 매우 어려움</div></div>
+  </div>
+  <div class="slabel">쌍발 — 단수직미익</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--teal)">J-6 (MiG-19)</div><div class="rc-name">Farmer</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Farmer</b></div><div class="rc-tags"><span class="tag">쌍발</span><span class="tag">기수 원형흡입구(격벽분기)</span><span class="tag">~100기</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--purple)">MiG-25P</div><div class="rc-name">Foxbat-A</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Foxbat-A</b></div><div class="rc-tags"><span class="tag">쌍발</span><span class="tag">기수측면 대형사각흡입구</span><span class="tag">~30기</span></div></div>
+    <div class="rc"><div class="rc-id" style="color:var(--red)">Su-25</div><div class="rc-name">Frogfoot-A</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Frogfoot-A</b></div><div class="rc-tags"><span class="tag">쌍발</span><span class="tag">직선익</span><span class="tag">동체측면 엔진나셀</span><span class="tag">~30기</span></div></div>
+  </div>
+  <div class="slabel">쌍발 — 쌍수직미익 — 최강 전력</div>
+  <div class="cgrid">
+    <div class="rc"><div class="rc-id" style="color:var(--orange)">MiG-29A/S</div><div class="rc-name">Fulcrum-A</div><div class="rc-nato" style="color:var(--teal)">NATO : <b>Fulcrum-A</b></div><div class="rc-tags"><span class="tag">쌍발</span><span class="tag">쌍수직미익</span><span class="tag">루버 흡입구</span><span class="tag">~35기</span></div><div class="rc-desc">북한 최강. 루버 흡입구 = 즉각 식별. 부품·정비 심각한 제약.</div></div>
+  </div>
+  <div class="slabel">독자 개발 주장 (실체 미확인)</div>
+  <div class="cgrid">
+    <div class="rc" style="border-color:rgba(244,162,97,.3)"><div class="rc-id" style="color:var(--gold)">청성-7호(추정)</div><div class="rc-nato" style="color:var(--teal)">NATO : 미지정</div><div class="rc-tags"><span class="tag">J-7/MiG-21 기반 추정</span></div><div class="warn">⚠ 독자개발 주장, 실체 검증 불가</div></div>
+    <div class="rc" style="border-color:rgba(157,78,221,.3)"><div class="rc-id" style="color:var(--purple)">신형 스텔스(?)</div><div class="rc-nato" style="color:var(--teal)">NATO : 미지정</div><div class="rc-tags"><span class="tag">2023 열병식</span><span class="tag">덮개 씌워 공개</span></div><div class="warn">⚠ 비행 능력 미확인</div></div>
+  </div>
+</div><!-- /c-kp -->
+
+</div><!-- /wrap -->
+<script>
+// 모든 qh 클릭 처리 (이벤트 위임)
+document.addEventListener('click', function(e){
+  const qh = e.target.closest('.qh');
+  if(!qh) return;
+  e.stopPropagation();
+  const qb = qh.nextElementSibling;
+  if(!qb || !qb.classList.contains('qb')) return;
+  const isOpen = qb.classList.contains('open');
+  qb.classList.toggle('open', !isOpen);
+  const arr = qh.querySelector('.qarr');
+  if(arr) arr.classList.toggle('open', !isOpen);
+});
+
+// show/hide 토글 (choice 클릭으로 카드 토글)
+function show(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const isOpen = el.style.display === 'block';
+  // qn 처리
+  if(el.classList.contains('qn')){
+    el.style.display = isOpen ? 'none' : 'block';
+    const arr = el.querySelector(':scope > .qh > .qarr');
+    if(arr) arr.classList.toggle('open', !isOpen);
+  } else {
+    el.style.display = isOpen ? 'none' : 'block';
+  }
+}
+
+function cswitch(c){
+  document.querySelectorAll('.ctab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.cpanel').forEach(p=>p.classList.remove('on'));
+  document.querySelector(`.ctab[data-c="${c}"]`).classList.add('on');
+  document.getElementById(`c-${c}`).classList.add('on');
+}
+
+function sswitch(c, s){
+  const cp = document.getElementById(`c-${c}`);
+  cp.querySelectorAll('.stab').forEach(t=>t.classList.remove('on'));
+  cp.querySelectorAll('.spanel').forEach(p=>p.classList.remove('on'));
+  cp.querySelector(`.stab[data-s="${c}-${s}"]`).classList.add('on');
+  document.getElementById(`s-${c}-${s}`).classList.add('on');
+}
+</script>
+</body>
+</html>
